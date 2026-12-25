@@ -1,0 +1,22 @@
+{
+  "mode": "allowlist",
+  "comment": "Control which discovered datapoints become Home Assistant entities. mode: 'allowlist' = only listed items, 'all' = add everything (can be noisy). Match by WellKnownName (recommended) or by DatapointConfigId.",
+  "enabled_well_known_names": [
+    "HeatingCircuit_TemperatureAdjust",
+    "LuftTemperatur",
+    "Aussentemperatur_gemittelt",
+    "HeatingCircuit_TemperatureSetpoint",
+    "HeatingCircuit_TemperatureActualValue",
+    "BufferSystem_HeatingTemperatureActual",
+    "BufferSystem_HeatingSetpoint",
+    "HeatingCircuit_OperatingMode",
+    "HeatingCircuit_EnergyMode",
+    "HeatingCircuit_HeatingWaterMode",
+    "BufferSystem_HeatingEnableUser",
+    "HeatingCircuit_SummerMode",
+    "Rubin_CombinedHeatpumpState",
+    "Rubin_PvIsActive",
+    "GlobalAlarmFlag"
+  ],
+  "enabled_config_ids": []
+}
