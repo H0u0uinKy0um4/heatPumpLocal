@@ -32,7 +32,7 @@ Entity selection is controlled by:
 
 After changing this file, restart Home Assistant.
 
-The default allowlist includes common power readings such as `Rubin_CurrentPowerInverter` and `S0_1_W`, when the controller exposes them. It also includes more heat pump, buffer, heating circuit, and status datapoints; availability depends on the controller model and firmware.
+The default allowlist includes common power readings such as `Rubin_CurrentPowerInverter`, its heating/DHW/cooling/PV variants, requested power, and `S0_1_W`, when the controller exposes them. It also includes more heat pump, buffer, heating circuit, and status datapoints; availability depends on the controller model and firmware.
 
 Tip: to find a datapoint's `WellKnownName`/`DatapointConfigId`, temporarily set `mode` to `all`, reload, inspect entity attributes, then switch back to `allowlist`.
 
