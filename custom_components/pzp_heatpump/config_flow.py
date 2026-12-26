@@ -7,7 +7,6 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import PzpAuthError, PzpApiError, PzpHeatPumpApi
 from .const import CONF_DEVICE_ID, CONF_DEVICE_NAME, CONF_USER_ID, DOMAIN
@@ -31,7 +30,6 @@ class PzpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._password = user_input[CONF_PASSWORD]
             self._user_id = user_input.get(CONF_USER_ID, "")
 
-            session = async_get_clientsession(self.hass)
             hosts_to_try = [host_input]
             if host_input.lower() in ("auto", "discover", ""):
                 # Best-effort: scan local /24 subnets based on common prefixes.
@@ -43,7 +41,8 @@ class PzpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 found = []
                 import asyncio, aiohttp
                 sem = asyncio.Semaphore(30)
-                async def probe(h):
+
+                async def probe(session, h):
                     async with sem:
                         try:
                             async with session.get(h, timeout=aiohttp.ClientTimeout(total=0.8)) as resp:
@@ -54,19 +53,21 @@ class PzpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                                     found.append(h)
                         except Exception:
                             return
+
                 # probe only likely ranges to keep it fast
-                await asyncio.gather(*(probe(f"http://192.168.1.{i}") for i in range(1,255)))
-                if not found:
-                    for pfx in ("192.168.0", "192.168.2", "10.0.0"):
-                        await asyncio.gather(*(probe(f"http://{pfx}.{i}") for i in range(1,255)))
-                        if found:
-                            break
+                async with aiohttp.ClientSession() as session:
+                    await asyncio.gather(*(probe(session, f"http://192.168.1.{i}") for i in range(1, 255)))
+                    if not found:
+                        for pfx in ("192.168.0", "192.168.2", "10.0.0"):
+                            await asyncio.gather(*(probe(session, f"http://{pfx}.{i}") for i in range(1, 255)))
+                            if found:
+                                break
                 hosts_to_try = found or hosts_to_try
 
             last_err = "cannot_connect"
             for host in hosts_to_try:
                 self._host = host
-                api = PzpHeatPumpApi(self._host, self._password, self._user_id, session=session)
+                api = PzpHeatPumpApi(self._host, self._password, self._user_id)
                 try:
                     await api.login()
                     self._devices = await api.async_get_devices()
@@ -76,12 +77,15 @@ class PzpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     last_err = "invalid_auth"
                     break
                 except PzpApiError:
+                    _LOGGER.debug("PZP setup failed for %s", host, exc_info=True)
                     last_err = "cannot_connect"
                     continue
                 except Exception:  # noqa: BLE001
                     _LOGGER.exception("Unexpected error during PZP setup")
                     last_err = "unknown"
                     break
+                finally:
+                    await api.close()
             if last_err:
                 errors["base"] = last_err
             else:

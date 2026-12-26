@@ -38,15 +38,16 @@ class PzpHeatPumpApi:
         host: str,
         password: str,
         user_id: str = "",
-        session: aiohttp.ClientSession | None = None,
     ) -> None:
         self._host = host.strip().rstrip("/")
         if not self._host.startswith("http"):
             self._host = f"http://{self._host}"
         self._password = password
         self._user_id = user_id
-        self._session = session
-        self._own_session = session is None
+        # Own session: the controller sets an XCenter cookie, and aiohttp
+        # refuses cookies for raw IP hosts unless the jar is marked unsafe.
+        # The shared HA session also has cookies disabled.
+        self._session: aiohttp.ClientSession | None = None
         self._dest = DESTINATION_ID
 
     @property
@@ -55,12 +56,11 @@ class PzpHeatPumpApi:
 
     async def _ensure_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
-            self._session = aiohttp.ClientSession()
-            self._own_session = True
+            self._session = aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True))
         return self._session
 
     async def close(self) -> None:
-        if self._own_session and self._session and not self._session.closed:
+        if self._session and not self._session.closed:
             await self._session.close()
 
     def _url(self, path: str, *, add_dest: bool = True) -> str:
