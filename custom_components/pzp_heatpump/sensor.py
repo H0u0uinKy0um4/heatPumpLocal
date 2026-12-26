@@ -75,6 +75,7 @@ class PzpDatapointSensor(PzpBaseEntity, SensorEntity):
             self._attr_native_unit_of_measurement = unit
 
         # Device class hints
+        self._attr_device_class = None
         if unit == "°C":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
         elif unit in ("kWh", "Wh"):
