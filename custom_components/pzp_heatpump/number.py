@@ -90,20 +90,15 @@ class PzpHeatCurveNumber(PzpBaseEntity, NumberEntity):
         # Send as int for int datapoints (important for this API)
         send_value: Any = int(round(value)) if dp_type == DP_TYPE_INT else float(value)
 
-        dev_id = self.value_obj.get("DeviceId") or self._dev_id
-        cfg_id = cfg["DatapointConfigId"]
+        value_obj = self.value_obj
+        if not value_obj:
+            return
         await self.coordinator.api.async_write_value(
-            device_id=dev_id,
-            config_id=cfg_id,
+            datapoint_value=value_obj,
             value=send_value,
         )
 
         # Optimistically update local value then refresh
-        if self.value_obj:
-            self.value_obj["Value"] = send_value
-        else:
-            dp = self.datapoint
-            if dp is not None:
-                dp["value"] = {"DeviceId": dev_id, "DatapointConfigId": cfg_id, "Value": send_value}
+        value_obj["Value"] = send_value
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

@@ -181,20 +181,14 @@ class PzpHeatPumpApi:
         )
         return list((data or {}).get("ResponseData") or [])
 
-    async def async_write_value(self, *, device_id: str, config_id: str, value: Any) -> None:
-        """Write a single datapoint value."""
+    async def async_write_value(self, *, datapoint_value: dict[str, Any], value: Any) -> None:
+        """Write a datapoint using the controller's complete value model."""
+        payload = dict(datapoint_value)
+        payload["Value"] = value
         await self._request(
             "POST",
             "Datapoint/WriteValues",
-            json_body={
-                "DatapointValues": [
-                    {
-                        "DeviceId": device_id,
-                        "DatapointConfigId": config_id,
-                        "Value": value,
-                    }
-                ]
-            },
+            json_body={"DatapointValues": [payload]},
         )
 
     async def async_walk_menu(
