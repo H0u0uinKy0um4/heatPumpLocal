@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, DP_TYPE_BOOL, DP_TYPE_CURVE, DP_TYPE_DATETIME, DP_TYPE_FLOAT, DP_TYPE_INT, DP_TYPE_STRING
 from .coordinator import PzpCoordinator
-from .entity import PzpBaseEntity, is_entity_selected
+from .entity import PzpBaseEntity, async_load_selected_entities, is_entity_selected
 
 WRITABLE_NUMBER_WELL_KNOWN_NAMES = {
     "HeatingCircuit_TemperatureAdjust",
@@ -44,6 +44,7 @@ UNIT_MAP = {
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
+    await async_load_selected_entities(hass)
     coordinator: PzpCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[SensorEntity] = []
     for cfg_id, dp in coordinator.datapoints.items():

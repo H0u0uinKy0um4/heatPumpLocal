@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import PzpCoordinator
@@ -26,6 +27,11 @@ def _load_selected_entities() -> dict[str, Any]:
         pass
     # Safe default: allowlist with nothing extra (only explicit items)
     return {"mode": "allowlist", "enabled_well_known_names": [], "enabled_config_ids": []}
+
+
+async def async_load_selected_entities(hass: HomeAssistant) -> None:
+    """Load the cached selection file without blocking Home Assistant's loop."""
+    await hass.async_add_executor_job(_load_selected_entities)
 
 
 def is_entity_selected(cfg: dict[str, Any]) -> bool:

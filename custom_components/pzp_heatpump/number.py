@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, DP_TYPE_FLOAT, DP_TYPE_INT
 from .coordinator import PzpCoordinator
-from .entity import PzpBaseEntity, is_entity_selected
+from .entity import PzpBaseEntity, async_load_selected_entities, is_entity_selected
 
 # Allowlisted writable datapoints (WellKnownName) exposed as number controls.
 # Keep this small/safe; "otopná křivka" = parallel shift of heating curve.
@@ -35,6 +35,7 @@ def _is_writable_number(dp: dict[str, Any]) -> bool:
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
+    await async_load_selected_entities(hass)
     coordinator: PzpCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[NumberEntity] = []
     for cfg_id, dp in coordinator.datapoints.items():
