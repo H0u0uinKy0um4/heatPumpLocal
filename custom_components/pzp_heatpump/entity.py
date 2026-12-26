@@ -5,10 +5,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
 from .coordinator import PzpCoordinator
 
 
@@ -72,25 +70,6 @@ def is_entity_enabled_by_default(cfg: dict[str, Any]) -> bool:
     return True
 
 
-def build_device_info(coordinator: PzpCoordinator, dp: dict[str, Any]) -> DeviceInfo:
-    """Build DeviceInfo for the device that owns this datapoint."""
-    val = dp.get("value") or {}
-    dev_id = val.get("DeviceId") or coordinator.device_id
-    dev = next((d for d in coordinator.devices if d.get("DeviceId") == dev_id), None)
-    name = (dev or {}).get("Name") or "PZP Heat Pump"
-    model = (dev or {}).get("DeviceType")
-    sw = (dev or {}).get("SoftwareVersion")
-    serial = (dev or {}).get("Serial")
-    return DeviceInfo(
-        identifiers={(DOMAIN, dev_id)},
-        name=name,
-        manufacturer="PZP / Kermi x-center",
-        model=str(model) if model is not None else None,
-        sw_version=sw,
-        serial_number=serial,
-    )
-
-
 def datapoint_unique_id(dev_id: str, cfg: dict[str, Any]) -> str:
     cfg_id = cfg.get("DatapointConfigId") or "unknown"
     return f"{dev_id}_{cfg_id}"
@@ -110,10 +89,12 @@ class PzpBaseEntity(CoordinatorEntity[PzpCoordinator]):
         dp = coordinator.datapoints.get(cfg_id, {})
         cfg = dp.get("config") or {}
         val = dp.get("value") or {}
+        # Keep the source module id in the unique id so existing entities stay put.
+        # Writes still target that module; the Home Assistant device is the heat pump.
         self._dev_id = val.get("DeviceId") or coordinator.device_id
         self._attr_unique_id = datapoint_unique_id(self._dev_id, cfg)
         self._attr_name = datapoint_name(dp)
-        self._attr_device_info = build_device_info(coordinator, dp)
+        self._attr_device_info = coordinator.device_info()
         if cfg.get("Hidden") or not is_entity_enabled_by_default(cfg):
             self._attr_entity_registry_enabled_default = False
 

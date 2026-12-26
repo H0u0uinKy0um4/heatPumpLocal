@@ -123,7 +123,7 @@ class PzpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _create_entry(self, dev: dict[str, Any]):
         dev_id = dev["DeviceId"]
-        name = dev.get("Name") or "PZP Heat Pump"
+        name = dev.get("Name") or "Heatpump"
         await self.async_set_unique_id(dev_id)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(

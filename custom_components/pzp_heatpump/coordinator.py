@@ -5,10 +5,11 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import PzpApiError, PzpAuthError, PzpHeatPumpApi
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import DEFAULT_NAME, DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -16,7 +17,13 @@ _LOGGER = logging.getLogger(__name__)
 class PzpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Polls the PZP heat pump local API."""
 
-    def __init__(self, hass: HomeAssistant, api: PzpHeatPumpApi, device_id: str) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        api: PzpHeatPumpApi,
+        device_id: str,
+        device_name: str | None = None,
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -25,6 +32,7 @@ class PzpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.api = api
         self.device_id = device_id
+        self.device_name = device_name or DEFAULT_NAME
         self.devices: list[dict[str, Any]] = []
         self.datapoints: dict[str, dict[str, Any]] = {}  # key = DatapointConfigId
         self._structure_loaded = False
@@ -106,3 +114,20 @@ class PzpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for cfg_id, dp in self.datapoints.items():
             if cfg_id in value_map:
                 dp["value"] = value_map[cfg_id]
+
+    def heatpump_device(self) -> dict[str, Any] | None:
+        """Return the selected heat pump, the single Home Assistant device."""
+        return next((d for d in self.devices if d.get("DeviceId") == self.device_id), None)
+
+    def device_info(self) -> DeviceInfo:
+        """One device for the config entry. Every entity belongs to it."""
+        dev = self.heatpump_device() or {}
+        model = dev.get("DeviceType")
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.device_id)},
+            name=self.device_name or dev.get("Name") or DEFAULT_NAME,
+            manufacturer="PZP",
+            model=str(model) if model is not None else None,
+            sw_version=dev.get("SoftwareVersion"),
+            serial_number=dev.get("Serial"),
+        )
