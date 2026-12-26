@@ -96,7 +96,6 @@ class PzpHeatCurveNumber(PzpBaseEntity, NumberEntity):
             device_id=dev_id,
             config_id=cfg_id,
             value=send_value,
-            datapoint_type=dp_type,
         )
 
         # Optimistically update local value then refresh

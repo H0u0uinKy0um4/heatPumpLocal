@@ -19,17 +19,6 @@ class PzpApiError(Exception):
     """API request failed."""
 
 
-# Datapoint type -> .NET type string (needed for WriteValues)
-_DP_VALUE_TYPES: dict[int, str] = {
-    0: "BMS.Shared.DatapointCore.DatapointValue`1[[System.Int32, mscorlib]], BMS.Shared",
-    1: "BMS.Shared.DatapointCore.DatapointValue`1[[System.Single, mscorlib]], BMS.Shared",
-    2: "BMS.Shared.DatapointCore.DatapointValue`1[[System.Boolean, mscorlib]], BMS.Shared",
-    3: "BMS.Shared.DatapointCore.DatapointValue`1[[System.String, mscorlib]], BMS.Shared",
-    4: "BMS.Shared.DatapointCore.DatapointValue`1[[System.DateTime, mscorlib]], BMS.Shared",
-    5: "BMS.Shared.DatapointCore.DatapointValue`1[[BMS.Shared.Model.System.Curve2d, BMS.Shared]], BMS.Shared",
-}
-
-
 class PzpHeatPumpApi:
     """Client for the PZP/Kermi x-center local IFM web API."""
 
@@ -192,20 +181,20 @@ class PzpHeatPumpApi:
         )
         return list((data or {}).get("ResponseData") or [])
 
-    async def async_write_value(self, *, device_id: str, config_id: str, value: Any, datapoint_type: int) -> None:
+    async def async_write_value(self, *, device_id: str, config_id: str, value: Any) -> None:
         """Write a single datapoint value."""
-        type_name = _DP_VALUE_TYPES.get(datapoint_type)
-        payload: dict[str, Any] = {
-            "DeviceId": device_id,
-            "DatapointConfigId": config_id,
-            "Value": value,
-        }
-        if type_name:
-            payload["$type"] = type_name
         await self._request(
             "POST",
             "Datapoint/WriteValues",
-            json_body={"DatapointValues": [payload]},
+            json_body={
+                "DatapointValues": [
+                    {
+                        "DeviceId": device_id,
+                        "DatapointConfigId": config_id,
+                        "Value": value,
+                    }
+                ]
+            },
         )
 
     async def async_walk_menu(
