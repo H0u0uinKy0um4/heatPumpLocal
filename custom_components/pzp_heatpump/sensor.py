@@ -40,6 +40,15 @@ UNIT_MAP = {
     "s": UnitOfTime.SECONDS,
 }
 
+# Some x-center datapoints omit or inconsistently format their unit in the
+# discovery response. Keep these known measurements typed so Home Assistant's
+# recorder can continue compiling statistics with their existing units.
+WELL_KNOWN_UNIT_MAP = {
+    "BufferSystem_HeaterRequestedElectricalPower": UnitOfPower.WATT,
+    "Aussentemperatur_gemittelt": UnitOfTemperature.CELSIUS,
+    "HP_Aussentemperatur_Saison": UnitOfTemperature.CELSIUS,
+}
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -68,20 +77,24 @@ class PzpDatapointSensor(PzpBaseEntity, SensorEntity):
         cfg = self.config
         dp_type = cfg.get("DatapointType")
         unit = (cfg.get("Unit") or "").strip()
+        # Normalize the controller's occasional "° C" spelling to "°C".
+        normalized_unit = unit.replace(" ", "")
+        if not normalized_unit:
+            normalized_unit = WELL_KNOWN_UNIT_MAP.get(cfg.get("WellKnownName"), "")
         possible = cfg.get("PossibleValues")
 
-        if unit in UNIT_MAP:
-            self._attr_native_unit_of_measurement = UNIT_MAP[unit]
-        elif unit:
-            self._attr_native_unit_of_measurement = unit
+        if normalized_unit in UNIT_MAP:
+            self._attr_native_unit_of_measurement = UNIT_MAP[normalized_unit]
+        elif normalized_unit:
+            self._attr_native_unit_of_measurement = normalized_unit
 
         # Device class hints
         self._attr_device_class = None
-        if unit == "°C":
+        if normalized_unit == "°C":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
-        elif unit in ("kWh", "Wh"):
+        elif normalized_unit in ("kWh", "Wh"):
             self._attr_device_class = SensorDeviceClass.ENERGY
-        elif unit in ("W", "kW"):
+        elif normalized_unit in ("W", "kW"):
             self._attr_device_class = SensorDeviceClass.POWER
 
         # Enum-like ints: expose as plain string sensor (no state_class)
