@@ -171,6 +171,19 @@ class PzpHeatPumpApi:
         )
         return list((data or {}).get("ResponseData") or [])
 
+    async def async_get_configs_by_values(
+        self, refs: list[dict[str, str]]
+    ) -> list[dict[str, Any]]:
+        """Fetch datapoint configs (including hidden ones) for explicit references."""
+        if not refs:
+            return []
+        data = await self._request(
+            "POST",
+            "Datapoint/GetConfigsByDatapointValues",
+            json_body={"DatapointValues": refs},
+        )
+        return list((data or {}).get("ResponseData") or [])
+
     async def async_read_values(self, refs: list[dict[str, str]]) -> list[dict[str, Any]]:
         if not refs:
             return []

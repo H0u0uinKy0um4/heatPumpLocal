@@ -10,6 +10,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import PzpCoordinator
 
+# Czech display names for datapoints whose controller DisplayName is English.
+CZECH_ENTITY_NAMES: dict[str, str] = {
+    "Rubin_Link_B16_Vorlauftemperatur_WP": "Přítok TČ (B16)",
+    "Rubin_Link_B17_Ruecklauftemperatur_WP": "Návrat TČ (B17)",
+    "Rubin_Link_P13_Durchfluss_WP": "Průtok TČ (P13)",
+    "Rubin_StateSinceUtc": "Stav od",
+    "Rubin_Link_Druck_Flowmeter_Ladekreis": "Tlak průtoku (Ladekreis)",
+}
+
 
 @lru_cache(maxsize=1)
 def _load_selected_entities() -> dict[str, Any]:
@@ -83,7 +92,10 @@ def datapoint_unique_id(dev_id: str, cfg: dict[str, Any]) -> str:
 
 def datapoint_name(dp: dict[str, Any]) -> str:
     cfg = dp.get("config") or {}
-    return cfg.get("DisplayName") or cfg.get("WellKnownName") or cfg.get("DatapointConfigId") or "Datapoint"
+    wkn = cfg.get("WellKnownName") or ""
+    if wkn in CZECH_ENTITY_NAMES:
+        return CZECH_ENTITY_NAMES[wkn]
+    return cfg.get("DisplayName") or wkn or cfg.get("DatapointConfigId") or "Datapoint"
 
 
 class PzpBaseEntity(CoordinatorEntity[PzpCoordinator]):
@@ -101,7 +113,7 @@ class PzpBaseEntity(CoordinatorEntity[PzpCoordinator]):
         self._attr_unique_id = datapoint_unique_id(self._dev_id, cfg)
         self._attr_name = datapoint_name(dp)
         self._attr_device_info = coordinator.device_info()
-        if cfg.get("Hidden") or not is_entity_enabled_by_default(cfg):
+        if not is_entity_enabled_by_default(cfg) or (cfg.get("Hidden") and not is_entity_selected(cfg)):
             self._attr_entity_registry_enabled_default = False
 
     @property

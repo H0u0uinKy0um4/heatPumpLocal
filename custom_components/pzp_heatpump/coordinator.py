@@ -9,7 +9,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import PzpApiError, PzpAuthError, PzpHeatPumpApi
-from .const import DEFAULT_NAME, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import DEFAULT_NAME, DEFAULT_SCAN_INTERVAL, DOMAIN, EXTRA_HIDDEN_DATAPOINTS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +78,33 @@ class PzpCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if cfg_id and cfg_id not in seen:
                     seen.add(cfg_id)
                     all_dps.append(dp)
+
+        # Hidden link datapoints are not returned by any menu bundle; fetch
+        # their configs explicitly so allowlisted ones can be exposed.
+        extra_refs = [
+            {"DatapointConfigId": cfg_id, "DeviceId": self.device_id}
+            for cfg_id in EXTRA_HIDDEN_DATAPOINTS.values()
+            if cfg_id not in seen
+        ]
+        if extra_refs:
+            try:
+                extra_cfgs = await self.api.async_get_configs_by_values(extra_refs)
+                extra_values = await self.api.async_read_values(extra_refs)
+                value_by_id = {v.get("DatapointConfigId"): v for v in extra_values}
+                for cfg in extra_cfgs:
+                    cfg_id = cfg.get("DatapointConfigId")
+                    if cfg_id and cfg_id not in seen:
+                        seen.add(cfg_id)
+                        all_dps.append(
+                            {
+                                "config": cfg,
+                                "value": value_by_id.get(cfg_id),
+                                "menu_entry_id": cfg.get("MenuEntryId"),
+                                "menu_name": "Hidden config",
+                            }
+                        )
+            except PzpApiError as err:
+                _LOGGER.debug("Could not load hidden datapoints: %s", err)
 
         self.datapoints = {
             dp["config"]["DatapointConfigId"]: dp

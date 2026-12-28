@@ -16,3 +16,9 @@ DP_TYPE_BOOL = 2
 DP_TYPE_STRING = 3
 DP_TYPE_DATETIME = 4
 DP_TYPE_CURVE = 5
+
+# Hidden datapoints (Hidden: true) that the controller does not expose in any
+# menu bundle, but which can be fetched via Datapoint/GetConfigsByDatapointValues.
+EXTRA_HIDDEN_DATAPOINTS: dict[str, str] = {
+    "Rubin_Link_Druck_Flowmeter_Ladekreis": "e34c9944-a1f9-43b2-90f9-38a1c1c82b75",
+}

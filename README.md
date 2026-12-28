@@ -100,6 +100,7 @@ The integration uses the local x-center IFM web API:
 - `POST /api/Security/Login` (body: `{ "Password": "...", "UserId": "" }`)
 - `GET /api/Device/GetAllDevices/<destinationId>`
 - `POST /api/Menu/GetBundlesByCategory/<destinationId>` (by `DeviceId` + `Category`)
+- `POST /api/Datapoint/GetConfigsByDatapointValues/<destinationId>` (for explicitly allowlisted hidden datapoints)
 - `POST /api/Datapoint/ReadValues/<destinationId>`
 - `POST /api/Datapoint/WriteValues/<destinationId>` (for allowlisted writable controls)
 
